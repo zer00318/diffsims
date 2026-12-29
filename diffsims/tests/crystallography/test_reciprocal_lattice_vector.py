@@ -388,6 +388,76 @@ class TestReciprocalLatticeVector:
         assert len(rlv3.phase.structure) == 4
         assert rlv3.phase.structure[0].element == "Ni"
 
+        # The same atom listed twice, one unit cell apart
+        rlv4 = rlv.deepcopy()
+        rlv4.phase.structure.append(rlv4.phase.structure[0])
+        rlv4.phase.structure[1].xyz = [1, 1, 1]
+        rlv4.sanitise_phase()
+        assert len(rlv4.phase.structure) == 4
+
+    # Equivalent positions are from the International Tables Vol. A
+    @pytest.mark.parametrize(
+        "space_group, lattice, positions",
+        [
+            # Triclinic, 2i, on the edge of the unit cell
+            (2, (5, 6, 7, 80, 95, 103), [(0, 0, 0.2), (0, 0, 0.8)]),
+            # Monoclinic, 4e
+            (
+                14,
+                (5.15, 5.21, 5.32, 90, 99.2, 90),
+                [(0.1, 0.2, 0.3), (0.9, 0.7, 0.2), (0.9, 0.8, 0.7), (0.1, 0.3, 0.8)],
+            ),
+            # Trigonal, 3a and 6c
+            (
+                166,
+                (4.5, 4.5, 11.8, 90, 90, 120),
+                [(0, 0, 0), (2 / 3, 1 / 3, 1 / 3), (1 / 3, 2 / 3, 2 / 3)],
+            ),
+            (
+                166,
+                (4.5, 4.5, 11.8, 90, 90, 120),
+                [
+                    (0, 0, 0.2),
+                    (0, 0, 0.8),
+                    (2 / 3, 1 / 3, 1 / 3 + 0.2),
+                    (2 / 3, 1 / 3, 1 / 3 - 0.2),
+                    (1 / 3, 2 / 3, 2 / 3 + 0.2),
+                    (1 / 3, 2 / 3, 2 / 3 - 0.2),
+                ],
+            ),
+            # Hexagonal, 2c (hcp)
+            (
+                194,
+                (2.95, 2.95, 4.68, 90, 90, 120),
+                [(1 / 3, 2 / 3, 1 / 4), (2 / 3, 1 / 3, 3 / 4)],
+            ),
+        ],
+    )
+    def test_sanitise_phase_non_orthogonal(self, space_group, lattice, positions):
+        """The unit cell is filled correctly also when orix rotates the
+        lattice, whether the phase lists one or all of the equivalent
+        atoms, and also if it is already sanitised.
+        """
+
+        def get_phase(space_group, positions):
+            atoms = [Atom("Ti", xyz) for xyz in positions]
+            structure = Structure(lattice=Lattice(*lattice), atoms=atoms)
+            return Phase(space_group=space_group, structure=structure)
+
+        # Reference has all atoms listed, so needs no symmetry operations
+        hkl = [[1, 0, 0], [0, 0, 2], [0, 0, 3], [1, 0, 1], [1, 1, 0], [1, -2, 3]]
+        ref = ReciprocalLatticeVector(get_phase(1, positions), hkl=hkl)
+        ref.calculate_structure_factor()
+
+        for listed_positions in [positions[:1], positions]:
+            phase = get_phase(space_group, listed_positions)
+            rlv = ReciprocalLatticeVector(phase, hkl=hkl)
+            for _ in range(2):
+                rlv.sanitise_phase()
+                rlv.calculate_structure_factor()
+                assert len(rlv.phase.structure) == len(positions)
+                assert np.allclose(abs(rlv.structure_factor), abs(ref.structure_factor))
+
     def test_get_hkl_sets(self, nickel_phase):
         hkl = np.array(
             [

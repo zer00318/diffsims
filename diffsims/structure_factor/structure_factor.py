@@ -16,6 +16,7 @@
 # You should have received a copy of the GNU General Public License
 # along with diffsims.  If not, see <http://www.gnu.org/licenses/>.
 
+from diffpy.structure import Lattice
 from diffpy.structure.symmetryutilities import expandPosition, SymmetryConstraints
 import numpy as np
 from scipy.constants import c, e, h, physical_constants
@@ -27,6 +28,34 @@ from diffsims.structure_factor.atomic_scattering_factor import (
 
 rest_mass = physical_constants["atomic unit of mass"][0]
 # rest_mass = 9.109383709e-31  # Used by EMsoft
+
+
+def _get_structure_in_standard_basis(structure):
+    """Return a structure with atom positions in the standard basis of
+    :mod:`diffpy.structure`, which space group operations and Miller
+    indices refer to.
+
+    :class:`~orix.crystal_map.Phase` aligns the lattice with e1 || a and
+    e3 || c*, but leaves the cartesian atom positions as they were. The
+    fractional positions are therefore different from the ones given by
+    the user, unless all lattice angles are 90 degrees.
+
+    Parameters
+    ----------
+    structure : diffpy.structure.Structure
+        Structure of a phase. It is not changed.
+
+    Returns
+    -------
+    diffpy.structure.Structure
+        The same structure if the bases are equal, otherwise a copy.
+    """
+    lattice = Lattice(*structure.lattice.abcABG())
+    if np.allclose(structure.lattice.base, lattice.base):
+        return structure
+    new_structure = structure.copy()
+    new_structure.placeInLattice(lattice)
+    return new_structure
 
 
 def find_asymmetric_positions(positions, space_group):
@@ -79,7 +108,7 @@ def get_kinematical_structure_factor(phase, hkl, scattering_parameter):
     # Initialize real and imaginary parts of the structure factor
     structure_factor = 0 + 0j
 
-    structure = phase.structure
+    structure = _get_structure_in_standard_basis(phase.structure)
     space_group = phase.space_group
 
     # Loop over asymmetric unit
@@ -138,7 +167,7 @@ def get_doyleturner_structure_factor(
         A dictionary with (key, item) (str, float) of parameters derived
         from the calculation. Only returned if `return_parameters=True`.
     """
-    structure = phase.structure
+    structure = _get_structure_in_standard_basis(phase.structure)
     space_group = phase.space_group
 
     # Initialize real and imaginary parts of the structure factor

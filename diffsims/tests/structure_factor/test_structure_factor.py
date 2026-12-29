@@ -24,8 +24,10 @@ import pytest
 
 from diffsims.structure_factor import (
     find_asymmetric_positions,
-    get_kinematical_structure_factor,
+    get_doyleturner_atomic_scattering_factor,
     get_doyleturner_structure_factor,
+    get_kinematical_atomic_scattering_factor,
+    get_kinematical_structure_factor,
     get_refraction_corrected_wavelength,
 )
 
@@ -144,6 +146,27 @@ def test_get_doyleturner_structure_factor_returns(
     )
     assert np.allclose(sf, desired_factor)
     assert np.allclose(list(params.values()), desired_params, atol=1e-2)
+
+
+@pytest.mark.parametrize("hkl", [[0, 0, 0], [0, 0, 2], [1, 0, 0], [1, 0, 1]])
+def test_structure_factor_hcp(hkl):
+    """Structure factor of the two atoms at +/-(1/3, 2/3, 1/4)."""
+    atom = Atom("Ti", [1 / 3, 2 / 3, 1 / 4], Uisoequiv=0.006332)
+    lattice = Lattice(2.95, 2.95, 4.68, 90, 90, 120)
+    phase = Phase(space_group=194, structure=Structure([atom], lattice))
+    s = 0.5 * lattice.rnorm(hkl)
+    geometric_factor = 2 * np.cos(2 * np.pi * np.dot(hkl, atom.xyz))
+
+    f_xray = get_kinematical_atomic_scattering_factor(atom, s)
+    sf_xray = get_kinematical_structure_factor(phase, hkl, s)
+    assert np.isclose(sf_xray, f_xray * geometric_factor)
+
+    f_electron = get_doyleturner_atomic_scattering_factor(atom, s, lattice.volume)
+    _, params = get_doyleturner_structure_factor(
+        phase, hkl, s, voltage=20e3, return_parameters=True
+    )
+    v_mod = f_electron * abs(geometric_factor) * params["gamma_relcor"]
+    assert np.isclose(params["v_mod"], v_mod)
 
 
 @pytest.mark.parametrize(

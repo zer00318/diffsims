@@ -37,6 +37,7 @@ from diffsims.structure_factor.atomic_scattering_parameters import (
     _get_string_from_element_id,
 )
 from diffsims.structure_factor.structure_factor import (
+    _get_structure_in_standard_basis,
     get_refraction_corrected_wavelength,
 )
 from diffsims.utils.sim_utils import _get_kinematical_structure_factor
@@ -931,7 +932,7 @@ class ReciprocalLatticeVector(Vector3d):
         self._raise_if_no_space_group()
 
         space_group = self.phase.space_group
-        structure = self.phase.structure
+        structure = _get_structure_in_standard_basis(self.phase.structure)
 
         new_structure = _expand_unit_cell(space_group, structure)
         for atom in new_structure:
@@ -1610,9 +1611,12 @@ def _atom_eq(atom1, atom2):
 
     """
 
+    # Positions differing by whole unit cells are equal, e.g. 0 and 1
+    xyz1 = atom1.xyz - np.round(atom1.xyz - atom2.xyz)
+
     return (
         atom1.element == atom2.element
-        and np.allclose(atom1.xyz, atom2.xyz, atol=1e-7)
+        and np.allclose(xyz1, atom2.xyz, atol=1e-7)
         and atom1.occupancy == atom2.occupancy
         and np.allclose(atom1.U, atom2.U, atol=1e-7)
         and np.allclose(atom1.Uisoequiv, atom2.Uisoequiv, atol=1e-7)

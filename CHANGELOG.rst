@@ -18,6 +18,16 @@ Added
   notably element symbol followed by oxidation number as found in CIF files
   recently pulled from `ICSD <https://icsd.fiz-karlsruhe.de/>`_ (#245).
 
+Fixed
+-----
+- ``ReciprocalLatticeVector.sanitise_phase()`` filled the unit cell with atoms in the
+  wrong positions if the lattice angles are not all 90 degrees, which gave wrong
+  structure factors. ``get_kinematical_structure_factor()``,
+  ``get_doyleturner_structure_factor()`` and ``get_refraction_corrected_wavelength()``,
+  the latter used in ``ReciprocalLatticeVector.calculate_theta()``, had the same error.
+- ``ReciprocalLatticeVector.sanitise_phase()`` no longer duplicates atoms listed one
+  unit cell apart, e.g. at (0, 0, 0) and (1, 1, 1).
+
 2025-06-02 - version 0.7.0
 ==========================
 
