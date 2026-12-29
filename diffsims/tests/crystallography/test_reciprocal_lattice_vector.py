@@ -458,6 +458,34 @@ class TestReciprocalLatticeVector:
                 assert len(rlv.phase.structure) == len(positions)
                 assert np.allclose(abs(rlv.structure_factor), abs(ref.structure_factor))
 
+    @pytest.mark.parametrize("beta", [90, 99.2])
+    def test_sanitise_phase_anisotropic_displacement(self, beta):
+        """Equivalent atoms are recognised when their displacement
+        tensors are rotated relative to each other, as read from a CIF
+        file.
+        """
+        u1 = np.array([[4, 1, 2], [1, 5, 3], [2, 3, 6]]) * 1e-3
+        # The screw axis and glide plane change the sign of U12 and U23
+        u2 = u1 * [[1, -1, 1], [-1, 1, -1], [1, -1, 1]]
+        structure = Structure(
+            atoms=[
+                Atom("Zr", [0.1, 0.2, 0.3], U=u1),
+                Atom("Zr", [0.9, 0.7, 0.2], U=u2),
+                Atom("Zr", [0.9, 0.8, 0.7], U=u1),
+                Atom("Zr", [0.1, 0.3, 0.8], U=u2),
+            ],
+            lattice=Lattice(5.15, 5.21, 5.32, 90, beta, 90),
+        )
+        phase = Phase(space_group=14, structure=structure)
+        rlv = ReciprocalLatticeVector(phase, hkl=[[0, 0, 2], [1, 1, 1]])
+        rlv.calculate_structure_factor()
+        structure_factor = rlv.structure_factor.copy()
+
+        rlv.sanitise_phase()
+        rlv.calculate_structure_factor()
+        assert len(rlv.phase.structure) == 4
+        assert np.allclose(abs(rlv.structure_factor), abs(structure_factor))
+
     def test_get_hkl_sets(self, nickel_phase):
         hkl = np.array(
             [

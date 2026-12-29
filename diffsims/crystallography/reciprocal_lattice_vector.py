@@ -910,6 +910,15 @@ class ReciprocalLatticeVector(Vector3d):
         have their :attr:`~diffpy.structure.Atom.element` set to a
         string, e.g. "Al".
 
+        Notes
+        -----
+        If the lattice angles are not all 90 degrees, the atom positions
+        must have been given in a standard :mod:`diffpy.structure`
+        lattice, ``Lattice(a, b, c, alpha, beta, gamma)``, when the
+        phase was created. Positions given in another lattice basis,
+        ``Lattice(base=...)``, or set in the structure of an existing
+        phase, can give wrong structure factors.
+
         Examples
         --------
         See :class:`ReciprocalLatticeVector` for the creation of ``rlv``
@@ -1611,14 +1620,15 @@ def _atom_eq(atom1, atom2):
 
     """
 
-    # Positions differing by whole unit cells are equal, e.g. 0 and 1
+    # Displacement tensors U are not compared, since they are in general
+    # rotated relative to each other for symmetrically equivalent atoms.
+    # Positions differing by whole unit cells are equal, e.g. 0 and 1.
     xyz1 = atom1.xyz - np.round(atom1.xyz - atom2.xyz)
 
     return (
         atom1.element == atom2.element
         and np.allclose(xyz1, atom2.xyz, atol=1e-7)
         and atom1.occupancy == atom2.occupancy
-        and np.allclose(atom1.U, atom2.U, atol=1e-7)
         and np.allclose(atom1.Uisoequiv, atom2.Uisoequiv, atol=1e-7)
     )
 

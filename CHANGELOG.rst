@@ -25,8 +25,13 @@ Fixed
   structure factors. ``get_kinematical_structure_factor()``,
   ``get_doyleturner_structure_factor()`` and ``get_refraction_corrected_wavelength()``,
   the latter used in ``ReciprocalLatticeVector.calculate_theta()``, had the same error.
+  Atom positions must be given in a standard lattice, ``Lattice(a, b, c, alpha, beta,
+  gamma)``, when creating the phase. Positions given in an already aligned
+  ``Lattice(base=...)``, or set in ``phase.structure`` afterwards, can now give wrong
+  results in all these functions if the angles are not all 90 degrees.
 - ``ReciprocalLatticeVector.sanitise_phase()`` no longer duplicates atoms listed one
-  unit cell apart, e.g. at (0, 0, 0) and (1, 1, 1).
+  unit cell apart, e.g. at (0, 0, 0) and (1, 1, 1), or equivalent atoms with anisotropic
+  displacement parameters.
 
 2025-06-02 - version 0.7.0
 ==========================
